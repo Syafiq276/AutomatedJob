@@ -6,7 +6,7 @@
  */
 
 // ── Configuration & Security handshake ────────────────────────
-$API_KEY = "my_secure_handshake_key_12345"; // Match this with your .env
+$API_KEY = getenv("DASHBOARD_API_KEY") ?: ""; // Configure only in the hosting environment
 $DB_FILE = __DIR__ . "/jobs.db";
 
 // GitHub actions workflow trigger configurations
@@ -54,17 +54,9 @@ function generate_cover_letter_via_gemini($title, $company, $location, $descript
     $prompt = "You are a professional career consultant helping a fresh graduate write a concise, compelling cover letter.
 
 CANDIDATE PROFILE:
-- Name: Muhammad Syafiq Norhazwan Bin Nor Ramzi
-- Email: fathazwan14@gmail.com
-- Phone: +60-1157217903
-- Degree: Bachelor of IT (Hons.), Big Data, UiTM Arau — CGPA 3.51
-- Target Roles: Junior Web Developer, Junior PHP Developer, Junior Laravel Developer, Junior Software Developer, Junior Data Analyst, IT Executive
-- Primary Skills: Laravel, PHP, JavaScript, MySQL, RESTful APIs, Git, Docker, CodeIgniter, React
-- Key Projects:
-  * ClockWise (HRMS): Solo full-stack Laravel app deployed on Render — automated payroll & attendance
-  * JomOrder (POS): Laravel F&B ordering system with AI-augmented development
-  * Internship at Goolee Sdn Bhd: Built Trainer Development Management System (WordPress + PHP)
-- Notice Period: Immediate
+- Candidate details: use only information explicitly supplied by the applicant in their private profile or application workflow.
+- Do not invent a name, email address, phone number, education, experience, projects, or availability.
+- Highlight relevant skills only when supported by the candidate's supplied profile.
 
 JOB DETAILS:
 - Role: " . $title . "
@@ -185,14 +177,22 @@ try {
     exit;
 }
 
+// Authenticate every POST action. Scraper requests may use the legacy JSON key;
+// dashboard requests use the Authorization header.
+$providedKey = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+if (stripos($providedKey, 'Bearer ') === 0) {
+    $providedKey = substr($providedKey, 7);
+} else {
+    $providedKey = $input['api_key'] ?? '';
+}
+if ($API_KEY === '' || !is_string($providedKey) || !hash_equals($API_KEY, $providedKey)) {
+    http_response_code(401);
+    echo json_encode(["error" => "Unauthorized"]);
+    exit;
+}
+
 // ── ENDPOINT 1: Sync new matched jobs from Scraper ─────────────
 if (isset($input['api_key'])) {
-    if ($input['api_key'] !== $API_KEY) {
-        http_response_code(401);
-        echo json_encode(["error" => "Unauthorized API key handshake"]);
-        exit;
-    }
-
     // Required fields check
     if (empty($input['title']) || empty($input['company'])) {
         http_response_code(400);
