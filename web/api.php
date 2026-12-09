@@ -127,6 +127,7 @@ header('Content-Type: application/json');
 // Parse incoming request payload
 $method = $_SERVER['REQUEST_METHOD'];
 $input = json_decode(file_get_contents('php://input'), true);
+$input = is_array($input) ? $input : [];
 
 if ($method !== 'POST') {
     http_response_code(405);
