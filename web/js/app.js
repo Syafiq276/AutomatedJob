@@ -1,3 +1,20 @@
+let apiAccessToken = null;
+
+/**
+ * Authenticated API wrapper. The token is requested at runtime and kept only
+ * in memory for this page session; never embed a server secret in JavaScript.
+ */
+async function apiFetch(url, options = {}) {
+    if (!apiAccessToken) {
+        apiAccessToken = window.prompt('Enter the dashboard API key configured on the server:');
+        if (!apiAccessToken) throw new Error('API key required.');
+    }
+
+    const headers = new Headers(options.headers || {});
+    headers.set('Authorization', `Bearer ${apiAccessToken}`);
+    return fetch(url, { ...options, headers });
+}
+
 /**
  * JobTracker Web Dashboard JavaScript controller
  * Manages view switching, updates statuses via API requests,
@@ -12,7 +29,7 @@ let activeJob = null;
  * @param {string} newStatus 
  */
 function changeStatus(id, newStatus) {
-    fetch('api.php', {
+    apiFetch('api.php', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
@@ -113,7 +130,7 @@ function triggerScraper() {
     btn.disabled = true;
     btn.innerHTML = '🔄 Starting...';
 
-    fetch('api.php', {
+    apiFetch('api.php', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ action: 'trigger_scraper' })
@@ -187,7 +204,7 @@ function updateProgressBar(percent, statusMsg) {
  * Queries the API to check the current GitHub workflow run status.
  */
 function pollStatus() {
-    fetch('api.php', {
+    apiFetch('api.php', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ action: 'get_scraper_status' })
@@ -232,7 +249,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadFiltersFromURL();
 
     // 2. Poll scraper status
-    fetch('api.php', {
+    apiFetch('api.php', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ action: 'get_scraper_status' })
@@ -259,7 +276,7 @@ function generateCoverLetter(jobId) {
     btn.disabled = true;
     btn.innerHTML = '⚡ Generating...';
 
-    fetch('api.php', {
+    apiFetch('api.php', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ action: 'generate_cover_letter', id: jobId })
