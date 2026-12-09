@@ -110,3 +110,15 @@ python agents.py --once
 
 ## 📜 License
 This project is open-source and available under the MIT License.
+
+
+## Dashboard API security configuration
+
+The PHP dashboard API now requires a shared secret for **every** POST request.
+
+1. Configure `DASHBOARD_API_KEY` as a strong, unique environment variable in the PHP hosting environment. Do not commit the value to Git.
+2. Configure the same value as the GitHub Actions repository secret named `DASHBOARD_API_KEY` so the scraper can submit job matches.
+3. When using the dashboard, enter the same key when prompted. It is held in page memory only and is not embedded in the JavaScript bundle.
+4. If this key has ever been committed or exposed, rotate it before deployment.
+
+Generated cover letters are no longer committed by the scheduled workflow and the `cover_letters/` directory is ignored by Git. Keep generated application documents in private storage.
